@@ -1,4 +1,4 @@
-name: machine_failure_prediction
+name: Machine_failure_prediction
 
 on:
   push:
@@ -22,12 +22,12 @@ jobs:
           python-version: "3.10"
 
       - name: Install dependencies
-        run: pip install -r machine_failure_prediction/requirements.txt
+        run: pip install -r Machine_failure_prediction/requirements.txt
 
       - name: Load data set
         env:
           HF_TOKEN: ${{ secrets.HF_TOKEN }}
-        run: python machine_failure_prediction/model/data.py
+        run: python Machine_failure_prediction/model/data.py
 
 
   # Job 2: Preprocess dataset
@@ -45,12 +45,12 @@ jobs:
           python-version: "3.10"
 
       - name: Install dependencies
-        run: pip install -r machine_failure_prediction/requirements.txt
+        run: pip install -r Machine_failure_prediction/requirements.txt
 
       - name: Run data preprocessing
         env:
           HF_TOKEN: ${{ secrets.HF_TOKEN }}
-        run: python machine_failure_prediction/model/preprocessing.py
+        run: python Machine_failure_prediction/model/preprocessing.py
 
       - name: Upload preprocessed data
         uses: actions/upload-artifact@v4
@@ -78,7 +78,7 @@ jobs:
           python-version: "3.10"
 
       - name: Install dependencies
-        run: pip install -r machine_failure_prediction/requirements.txt
+        run: pip install -r Machine_failure_prediction/requirements.txt
 
       - name: Download preprocessed data
         uses: actions/download-artifact@v4
@@ -95,7 +95,7 @@ jobs:
         env:
           HF_TOKEN: ${{ secrets.HF_TOKEN }}
           MLFLOW_TRACKING_URI: http://localhost:5000
-        run: python machine_failure_prediction/model/train.py
+        run: python Machine_failure_prediction/model/train.py
 
 
   # Job 4: Deploy application to Hugging Face Spaces
@@ -117,9 +117,9 @@ jobs:
           python-version: "3.10"
 
       - name: Install dependencies
-        run: pip install -r machine_failure_prediction/requirements.txt
+        run: pip install -r Machine_failure_prediction/requirements.txt
 
       - name: Push files to Frontend Hugging Face Space
         env:
           HF_TOKEN: ${{ secrets.HF_TOKEN }}
-        run: python machine_failure_prediction/hosting/host.py
+        run: python Machine_failure_prediction/hosting/host.py
