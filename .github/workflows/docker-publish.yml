@@ -1,18 +1,15 @@
-name: Machine Failure Prediction CI/CD
+name: machine_failure_prediction
 
 on:
-  workflow_dispatch:
   push:
-    branches: [feature]
+    branches:
+      - feature
 
 jobs:
-  train-and-deploy:
+
+  # Job 1: Upload dataset to Hugging Face
+  data-upload:
     runs-on: ubuntu-latest
-    env:
-      HF_TOKEN: ${{ secrets.HF_TOKEN }}
-      HF_DATASET_REPO_ID: ${{ vars.HF_DATASET_REPO_ID }}
-      HF_MODEL_REPO_ID: ${{ vars.HF_MODEL_REPO_ID }}
-      HF_SPACE_REPO_ID: ${{ vars.HF_SPACE_REPO_ID }}
 
     steps:
       - name: Checkout repository
@@ -21,21 +18,107 @@ jobs:
       - name: Set up Python
         uses: actions/setup-python@v5
         with:
-          python-version: "3.11"
+          python-version: "3.10"
 
       - name: Install dependencies
-        run: |
-          python -m pip install --upgrade pip
-          pip install -r machine_failure_prediction/requirements.txt
+        run: pip install -r machine_failure_prediction/requirements.txt
 
-      - name: Upload source dataset to Hugging Face
+      - name: Load data set
+        env:
+          HF_TOKEN: ${{ secrets.HF_TOKEN }}
         run: python machine_failure_prediction/model/data.py
 
-      - name: Prepare train and test data
+
+  # Job 2: Preprocess dataset
+  preprocessing:
+    needs: data-upload
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.10"
+
+      - name: Install dependencies
+        run: pip install -r machine_failure_prediction/requirements.txt
+
+      - name: Run data preprocessing
+        env:
+          HF_TOKEN: ${{ secrets.HF_TOKEN }}
         run: python machine_failure_prediction/model/preprocessing.py
 
-      - name: Train, evaluate, and upload model
+      - name: Upload preprocessed data
+        uses: actions/upload-artifact@v4
+        with:
+          name: preprocessed-data
+          path: |
+            x_train.csv
+            x_test.csv
+            y_train.csv
+            y_test.csv
+
+
+  # Job 3: Model training using MLflow
+  model-training:
+    needs: preprocessing
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.10"
+
+      - name: Install dependencies
+        run: pip install -r machine_failure_prediction/requirements.txt
+
+      - name: Download preprocessed data
+        uses: actions/download-artifact@v4
+        with:
+          name: preprocessed-data
+          path: .
+
+      - name: Start MLflow Server
+        run: |
+          nohup mlflow ui --host 0.0.0.0 --port 5000 &
+          sleep 5
+
+      - name: Model Building
+        env:
+          HF_TOKEN: ${{ secrets.HF_TOKEN }}
+          MLFLOW_TRACKING_URI: http://localhost:5000
         run: python machine_failure_prediction/model/train.py
 
-      - name: Upload Docker Space files
+
+  # Job 4: Deploy application to Hugging Face Spaces
+  deploy-hosting:
+    needs:
+      - model-training
+      - preprocessing
+      - data-upload
+
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.10"
+
+      - name: Install dependencies
+        run: pip install -r machine_failure_prediction/requirements.txt
+
+      - name: Push files to Frontend Hugging Face Space
+        env:
+          HF_TOKEN: ${{ secrets.HF_TOKEN }}
         run: python machine_failure_prediction/hosting/host.py
