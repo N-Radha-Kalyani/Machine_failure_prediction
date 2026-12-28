@@ -3,7 +3,8 @@ name: machine_failure_prediction
 on:
   push:
     branches:
-      - feature
+      - 'feature/**'
+  workflow_dispatch:
 
 jobs:
 
