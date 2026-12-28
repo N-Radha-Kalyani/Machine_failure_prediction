@@ -26,7 +26,7 @@ jobs:
 
       - name: Load data set
         env:
-          HF_TOKEN: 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
+          HF_TOKEN: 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
         run: python machine_failure_prediction/model/data.py
 
 
@@ -49,7 +49,7 @@ jobs:
 
       - name: Run data preprocessing
         env:
-          HF_TOKEN: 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
+          HF_TOKEN: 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
         run: python machine_failure_prediction/model/preprocessing.py
 
       - name: Upload preprocessed data
@@ -93,7 +93,7 @@ jobs:
 
       - name: Model Building
         env:
-          HF_TOKEN: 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
+          HF_TOKEN: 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
           MLFLOW_TRACKING_URI: http://localhost:5000
         run: python machine_failure_prediction/model/train.py
 
