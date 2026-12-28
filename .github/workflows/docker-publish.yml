@@ -1,0 +1,41 @@
+name: Machine Failure Prediction CI/CD
+
+on:
+  workflow_dispatch:
+  push:
+    branches: [feature]
+
+jobs:
+  train-and-deploy:
+    runs-on: ubuntu-latest
+    env:
+      HF_TOKEN: ${{ secrets.HF_TOKEN }}
+      HF_DATASET_REPO_ID: ${{ vars.HF_DATASET_REPO_ID }}
+      HF_MODEL_REPO_ID: ${{ vars.HF_MODEL_REPO_ID }}
+      HF_SPACE_REPO_ID: ${{ vars.HF_SPACE_REPO_ID }}
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+
+      - name: Install dependencies
+        run: |
+          python -m pip install --upgrade pip
+          pip install -r machine_failure_prediction/requirements.txt
+
+      - name: Upload source dataset to Hugging Face
+        run: python machine_failure_prediction/model/data.py
+
+      - name: Prepare train and test data
+        run: python machine_failure_prediction/model/preprocessing.py
+
+      - name: Train, evaluate, and upload model
+        run: python machine_failure_prediction/model/train.py
+
+      - name: Upload Docker Space files
+        run: python machine_failure_prediction/hosting/host.py
