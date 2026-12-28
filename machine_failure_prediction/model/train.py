@@ -1,0 +1,98 @@
+import os
+from pathlib import Path
+
+import joblib
+import mlflow
+import mlflow.sklearn
+import pandas as pd
+from huggingface_hub import HfApi
+from sklearn.compose import ColumnTransformer
+from sklearn.preprocessing import OneHotEncoder, StandardScaler
+from sklearn.pipeline import Pipeline
+from sklearn.tree import DecisionTreeClassifier
+from sklearn.model_selection import GridSearchCV
+from sklearn.metrics import (
+    accuracy_score, precision_score, recall_score, f1_score,
+    classification_report, confusion_matrix,
+)
+
+processed_dir = Path("machine_failure_prediction/processed")
+X_train = pd.read_csv(processed_dir / "x_train.csv")
+X_test = pd.read_csv(processed_dir / "x_test.csv")
+y_train = pd.read_csv(processed_dir / "y_train.csv")["Failure"]
+y_test = pd.read_csv(processed_dir / "y_test.csv")["Failure"]
+
+categorical_cols = X_train.select_dtypes(include=["object", "category"]).columns.tolist()
+numerical_cols = X_train.select_dtypes(include=["number", "bool"]).columns.tolist()
+
+transformers = []
+if categorical_cols:
+    transformers.append(
+        ("categorical", OneHotEncoder(handle_unknown="ignore"), categorical_cols)
+    )
+if numerical_cols:
+    transformers.append(("numerical", StandardScaler(), numerical_cols))
+
+preprocessor = ColumnTransformer(transformers=transformers, remainder="drop")
+pipeline = Pipeline([
+    ("preprocessor", preprocessor),
+    ("decisiontreeclassifier", DecisionTreeClassifier(random_state=20)),
+])
+
+param_grid = {
+    "decisiontreeclassifier__max_depth": [3, 5, 7, 12, 15],
+    "decisiontreeclassifier__min_samples_leaf": [5, 10, 12, 15],
+    "decisiontreeclassifier__min_samples_split": [8, 10, 12, 15],
+    "decisiontreeclassifier__class_weight": [None, "balanced"],
+}
+
+tracking_uri = os.getenv("MLFLOW_TRACKING_URI", "file:./mlruns")
+mlflow.set_tracking_uri(tracking_uri)
+mlflow.set_experiment("Machine-Failure-Prediction")
+
+search = GridSearchCV(
+    estimator=pipeline,
+    param_grid=param_grid,
+    scoring="recall",
+    cv=5,
+    n_jobs=-1,
+)
+search.fit(X_train, y_train)
+
+best_model = search.best_estimator_
+predictions = best_model.predict(X_test)
+
+metrics = {
+    "test_accuracy": accuracy_score(y_test, predictions),
+    "test_precision": precision_score(y_test, predictions, zero_division=0),
+    "test_recall": recall_score(y_test, predictions, zero_division=0),
+    "test_f1": f1_score(y_test, predictions, zero_division=0),
+    "best_cv_recall": search.best_score_,
+}
+
+with mlflow.start_run():
+    mlflow.log_params(search.best_params_)
+    mlflow.log_param("model_type", "DecisionTreeClassifier")
+    mlflow.log_metrics(metrics)
+
+print("Best parameters:", search.best_params_)
+print("Test metrics:", metrics)
+print("Confusion matrix:\n", confusion_matrix(y_test, predictions))
+print(classification_report(y_test, predictions, zero_division=0))
+
+model_dir = Path("machine_failure_prediction/model")
+model_dir.mkdir(parents=True, exist_ok=True)
+model_path = model_dir / "best_model_machine_failure_prediction.joblib"
+joblib.dump(best_model, model_path)
+
+token = os.environ["HF_TOKEN"]
+model_repo_id = os.environ["HF_MODEL_REPO_ID"]
+api = HfApi(token=token)
+api.create_repo(repo_id=model_repo_id, repo_type="model", private=False, exist_ok=True)
+api.upload_file(
+    path_or_fileobj=str(model_path),
+    path_in_repo=model_path.name,
+    repo_id=model_repo_id,
+    repo_type="model",
+)
+print(f"Saved and uploaded model to {model_repo_id}/{model_path.name}")
