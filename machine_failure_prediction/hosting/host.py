@@ -2,7 +2,7 @@ import os
 from pathlib import Path
 from huggingface_hub import HfApi
 
-token = os.environ["HF_TOKEN"]
+token=os.getenv("HF_TOKEN")
 space_repo_id = "RadhaNK/machine-failure-prediction"
 deployment_dir = Path("machine_failure_prediction/deployment")
 

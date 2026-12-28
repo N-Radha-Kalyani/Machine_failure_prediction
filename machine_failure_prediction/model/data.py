@@ -2,7 +2,7 @@ import os
 from pathlib import Path
 from huggingface_hub import HfApi
 
-token = os.environ["HF_TOKEN"]
+token=os.getenv("HF_TOKEN")
 repo_id = "RadhaNK/machine-failure-prediction-data"
 data_file = Path("machine_failure_prediction/data/machine-failure-prediction.csv")
 
