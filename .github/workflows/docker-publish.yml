@@ -10,9 +10,9 @@ jobs:
     runs-on: ubuntu-latest
     env:
       HF_TOKEN: ${{ secrets.HF_TOKEN }}
-      HF_DATASET_REPO_ID: ${{ vars.HF_DATASET_REPO_ID }}
-      HF_MODEL_REPO_ID: ${{ vars.HF_MODEL_REPO_ID }}
-      HF_SPACE_REPO_ID: ${{ vars.HF_SPACE_REPO_ID }}
+      HF_DATASET_REPO_ID: RadhaNK
+      HF_MODEL_REPO_ID: RadhaNK
+      HF_SPACE_REPO_ID: RadhaNK
 
     steps:
       - name: Checkout repository
