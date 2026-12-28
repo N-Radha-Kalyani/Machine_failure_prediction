@@ -6,7 +6,7 @@ from huggingface_hub import hf_hub_download
 from sklearn.model_selection import train_test_split
 
 repo_id = "RadhaNK/machine-failure-prediction-data"
-token = os.environ["HF_TOKEN"]
+token=os.getenv("HF_TOKEN")
 filename = "machine-failure-prediction.csv"
 
 local_csv = hf_hub_download(

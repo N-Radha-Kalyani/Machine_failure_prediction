@@ -87,7 +87,7 @@ model_dir.mkdir(parents=True, exist_ok=True)
 model_path = model_dir / "best_model_machine_failure_prediction.joblib"
 joblib.dump(best_model, model_path)
 
-token = os.environ["HF_TOKEN"]
+token=os.getenv("HF_TOKEN")
 model_repo_id = "RadhaNK/machine-failure-prediction-model"
 api = HfApi(token=token)
 api.create_repo(repo_id=model_repo_id, repo_type="model", private=False, exist_ok=True)
