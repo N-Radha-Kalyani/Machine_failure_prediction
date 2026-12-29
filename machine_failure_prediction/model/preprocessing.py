@@ -2,11 +2,12 @@ import os
 from pathlib import Path
 
 import pandas as pd
-from huggingface_hub import hf_hub_download
+from huggingface_hub import HfApi, hf_hub_download
 from sklearn.model_selection import train_test_split
 
 repo_id = "RadhaNK/machine-failure-prediction-data"
-token=os.getenv("HF_TOKEN")
+token = os.getenv("HF_TOKEN")
+api = HfApi(token=token)
 filename = "machine-failure-prediction.csv"
 
 local_csv = hf_hub_download(
