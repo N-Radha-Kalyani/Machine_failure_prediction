@@ -15,10 +15,10 @@ from sklearn.metrics import (
     accuracy_score, precision_score, recall_score, f1_score,
     classification_report, confusion_matrix,
 )
-x_test = "hf://datasets/RadhaNK/machine-failure-prediction-data/xtest.csv",
-x_train = "hf://datasets/RadhaNK/machine-failure-prediction-data/xtrain.csv",
-y_test = "hf://datasets/RadhaNK/machine-failure-prediction-data/ytest.csv",
-y_train = "hf://datasets/RadhaNK/machine-failure-prediction-data/ytrain.csv"
+x_test = "hf://datasets/RadhaNK/machine-failure-prediction-data/x_test.csv"
+x_train = "hf://datasets/RadhaNK/machine-failure-prediction-data/x_train.csv"
+y_test = "hf://datasets/RadhaNK/machine-failure-prediction-data/y_test.csv"
+y_train = "hf://datasets/RadhaNK/machine-failure-prediction-data/y_train.csv"
 
 X_train = pd.read_csv(x_train)
 X_test = pd.read_csv(x_test)
@@ -28,15 +28,8 @@ y_test = pd.read_csv(y_test)
 categorical_cols = X_train.select_dtypes(include=["object", "category"]).columns.tolist()
 numerical_cols = X_train.select_dtypes(include=["number", "bool"]).columns.tolist()
 
-transformers = []
-if categorical_cols:
-    transformers.append(
-        ("categorical", OneHotEncoder(handle_unknown="ignore"), categorical_cols)
-    )
-if numerical_cols:
-    transformers.append(("numerical", StandardScaler(), numerical_cols))
+preprocessor = ColumnTransformer(transformers=[("encoder", OneHotEncoder(), categorical_cols),( "scaler",StandardScaler(),numerical_cols)])
 
-preprocessor = ColumnTransformer(transformers=transformers, remainder="drop")
 pipeline = Pipeline([
     ("preprocessor", preprocessor),
     ("decisiontreeclassifier", DecisionTreeClassifier(random_state=20)),
@@ -49,8 +42,9 @@ param_grid = {
     "decisiontreeclassifier__class_weight": [None, "balanced"],
 }
 
-mlflow.set_tracking_uri("http://localhost:8080")
+mlflow.set_tracking_uri(os.getenv("MLFLOW_TRACKING_URI", "http://localhost:5000"))
 mlflow.set_experiment("Machine-Failure-Prediction")
+mlflow.sklearn.autolog(max_tuning_runs=None, log_models=False)
 
 search = GridSearchCV(
     estimator=pipeline,
@@ -59,20 +53,21 @@ search = GridSearchCV(
     cv=5,
     n_jobs=-1,
 )
-search.fit(X_train, y_train)
 
-best_model = search.best_estimator_
-predictions = best_model.predict(X_test)
+with mlflow.start_run(run_name="decision-tree-grid-search"):
+    search.fit(X_train, y_train)
 
-metrics = {
-    "test_accuracy": accuracy_score(y_test, predictions),
-    "test_precision": precision_score(y_test, predictions, zero_division=0),
-    "test_recall": recall_score(y_test, predictions, zero_division=0),
-    "test_f1": f1_score(y_test, predictions, zero_division=0),
-    "best_cv_recall": search.best_score_,
-}
+    best_model = search.best_estimator_
+    predictions = best_model.predict(X_test)
 
-with mlflow.start_run():
+    metrics = {
+        "test_accuracy": accuracy_score(y_test, predictions),
+        "test_precision": precision_score(y_test, predictions, zero_division=0),
+        "test_recall": recall_score(y_test, predictions, zero_division=0),
+        "test_f1": f1_score(y_test, predictions, zero_division=0),
+        "best_cv_recall": search.best_score_,
+    }
+
     mlflow.log_params(search.best_params_)
     mlflow.log_param("model_type", "DecisionTreeClassifier")
     mlflow.log_metrics(metrics)
