@@ -42,7 +42,7 @@ param_grid = {
     "decisiontreeclassifier__class_weight": [None, "balanced"],
 }
 
-mlflow.set_tracking_uri("http://localhost:8080")
+mlflow.set_tracking_uri(os.getenv("MLFLOW_TRACKING_URI", "http://localhost:5000"))
 mlflow.set_experiment("Machine-Failure-Prediction")
 mlflow.sklearn.autolog(max_tuning_runs=None, log_models=False)
 
