@@ -10,13 +10,7 @@ readme = "---\ntitle: Machine Failure Prediction\nemoji: ⚙️\ncolorFrom: blue
 (deployment_dir / "README.md").write_text(readme, encoding="utf-8")
 
 api = HfApi(token=token)
-api.create_repo(
-    repo_id=space_repo_id,
-    repo_type="space",
-    space_sdk="docker",
-    private=False,
-    exist_ok=True,
-)
+
 api.upload_folder(
     folder_path=str(deployment_dir),
     repo_id=space_repo_id,
