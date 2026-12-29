@@ -3,7 +3,7 @@ from pathlib import Path
 from huggingface_hub import HfApi
 
 token=os.getenv("HF_TOKEN")
-space_repo_id = "RadhaNK/machine-failure-prediction"
+space_repo_id = "RadhaNK/Backend"
 deployment_dir = Path("machine_failure_prediction/deployment")
 
 readme = "---\ntitle: Machine Failure Prediction\nemoji: ⚙️\ncolorFrom: blue\ncolorTo: green\nsdk: docker\napp_port: 8501\n---\n\n# Machine Failure Prediction\n\nStreamlit application for machine failure classification.\n"
