@@ -6,6 +6,7 @@ import mlflow
 import mlflow.sklearn
 import pandas as pd
 from huggingface_hub import HfApi
+from sklearn.base import BaseEstimator, TransformerMixin
 from sklearn.compose import ColumnTransformer
 from sklearn.preprocessing import OneHotEncoder, StandardScaler
 from sklearn.pipeline import Pipeline
@@ -25,12 +26,44 @@ X_test = pd.read_csv(x_test)
 y_train = pd.read_csv(y_train)
 y_test = pd.read_csv(y_test)
 
+
+class FixOutlierRotationalSpeed(BaseEstimator, TransformerMixin):
+    def __init__(
+        self,
+        column="Rotational speed",
+        capped_column="Rotational_speed_capped",
+    ):
+        self.column = column
+        self.capped_column = capped_column
+
+    def fit(self, X, y=None):
+        q1 = X[self.column].quantile(0.25)
+        q3 = X[self.column].quantile(0.75)
+        iqr = q3 - q1
+        self.lower_bound_ = q1 - 1.5 * iqr
+        self.upper_bound_ = q3 + 1.5 * iqr
+        return self
+
+    def transform(self, X):
+        X = X.copy()
+        X[self.capped_column] = X[self.column].clip(
+            lower=self.lower_bound_,
+            upper=self.upper_bound_,
+        )
+        return X.drop(columns=[self.column])
+
 categorical_cols = X_train.select_dtypes(include=["object", "category"]).columns.tolist()
 numerical_cols = X_train.select_dtypes(include=["number", "bool"]).columns.tolist()
+if "Rotational speed" in categorical_cols:
+    categorical_cols.remove("Rotational speed")
+if "Rotational speed" in numerical_cols:
+    numerical_cols.remove("Rotational speed")
+numerical_cols.append("Rotational_speed_capped")
 
 preprocessor = ColumnTransformer(transformers=[("encoder", OneHotEncoder(), categorical_cols),( "scaler",StandardScaler(),numerical_cols)])
 
 pipeline = Pipeline([
+    ("iqr_capping", FixOutlierRotationalSpeed()),
     ("preprocessor", preprocessor),
     ("decisiontreeclassifier", DecisionTreeClassifier(random_state=20)),
 ])

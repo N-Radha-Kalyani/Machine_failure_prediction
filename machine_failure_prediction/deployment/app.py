@@ -42,11 +42,11 @@ with st.form("prediction_form"):
 if submitted:
     input_data = pd.DataFrame([{
         "Type": machine_type,
-        "Air temperature [K]": air_temperature,
-        "Process temperature [K]": process_temperature,
-        "Rotational speed [rpm]": rotational_speed,
-        "Torque [Nm]": torque,
-        "Tool wear [min]": tool_wear,
+        "Air temperature": air_temperature,
+        "Process temperature": process_temperature,
+        "Rotational speed": rotational_speed,
+        "Torque": torque,
+        "Tool wear": tool_wear,
     }])
     prediction = int(model.predict(input_data)[0])
     st.subheader("Prediction")
