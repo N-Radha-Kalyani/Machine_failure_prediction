@@ -4,6 +4,8 @@ import joblib
 import pandas as pd
 import streamlit as st
 from huggingface_hub import hf_hub_download
+from model.custompreprocessor import FixOutlierRotationalSpeed
+
 
 st.set_page_config(page_title="Machine Failure Prediction", page_icon="⚙️")
 st.title("Machine Failure Prediction")

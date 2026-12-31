@@ -16,6 +16,9 @@ from sklearn.metrics import (
     accuracy_score, precision_score, recall_score, f1_score,
     classification_report, confusion_matrix,
 )
+from model.custompreprocessor import FixOutlierRotationalSpeed
+
+
 x_test = "hf://datasets/RadhaNK/machine-failure-prediction-data/x_test.csv"
 x_train = "hf://datasets/RadhaNK/machine-failure-prediction-data/x_train.csv"
 y_test = "hf://datasets/RadhaNK/machine-failure-prediction-data/y_test.csv"
@@ -27,30 +30,6 @@ y_train = pd.read_csv(y_train)
 y_test = pd.read_csv(y_test)
 
 
-class FixOutlierRotationalSpeed(BaseEstimator, TransformerMixin):
-    def __init__(
-        self,
-        column="Rotational speed",
-        capped_column="Rotational_speed_capped",
-    ):
-        self.column = column
-        self.capped_column = capped_column
-
-    def fit(self, X, y=None):
-        q1 = X[self.column].quantile(0.25)
-        q3 = X[self.column].quantile(0.75)
-        iqr = q3 - q1
-        self.lower_bound_ = q1 - 1.5 * iqr
-        self.upper_bound_ = q3 + 1.5 * iqr
-        return self
-
-    def transform(self, X):
-        X = X.copy()
-        X[self.capped_column] = X[self.column].clip(
-            lower=self.lower_bound_,
-            upper=self.upper_bound_,
-        )
-        return X.drop(columns=[self.column])
 
 categorical_cols = X_train.select_dtypes(include=["object", "category"]).columns.tolist()
 numerical_cols = X_train.select_dtypes(include=["number", "bool"]).columns.tolist()
