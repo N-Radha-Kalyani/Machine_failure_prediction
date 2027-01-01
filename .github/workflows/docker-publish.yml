@@ -47,6 +47,11 @@ jobs:
       - name: Install dependencies
         run: pip install -r machine_failure_prediction/requirements.txt
 
+      - name: Run custom preprocessing
+        env:
+          HF_TOKEN: ${{ secrets.HF_TOKEN }}
+        run: python machine_failure_prediction/model/custompreprocessor.py
+
       - name: Run data preprocessing
         env:
           HF_TOKEN: ${{ secrets.HF_TOKEN }}
